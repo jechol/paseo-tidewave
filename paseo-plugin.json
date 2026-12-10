@@ -1,0 +1,9 @@
+{
+  "id": "paseo-tidewave",
+  "name": "Tidewave",
+  "description": "Attaches Tidewave Inspector context, connects project MCP servers, and opens Tidewave Connect.",
+  "requirements": {
+    "paseo": ">=0.20.2"
+  },
+  "icon": "assets/icon-blue.png"
+}
