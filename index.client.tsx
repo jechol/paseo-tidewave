@@ -1,4 +1,6 @@
 import { openExternalUrl, type PluginClientContext } from "@getpaseo/plugin/client";
+import { ConnectSettings } from "./client/connect-settings";
+import { ConnectControl, ConnectLauncher, connectLauncherId, connectLauncherParams } from "./client/connect-tabs";
 import { findTidewaveConnection } from "./shared/connection";
 import { InspectionComposer } from "./client/inspection-composer";
 import { inspectionSource } from "./shared/attachment";
@@ -8,6 +10,24 @@ import { inspectionSchema, parseInspection } from "./shared/inspection";
 const cardKind = "inspection-card";
 
 export default function contribute(client: PluginClientContext) {
+  const removeConnectSettings = client.addSettingsScreen({
+    id: "connect",
+    title: "Tidewave Connect",
+    icon: "ScanEye",
+    Component: ConnectSettings,
+  });
+  const removeConnectLauncher = client.addWorkspacePanel({
+    id: connectLauncherId,
+    title: "Tidewave Connect",
+    icon: "ScanEye",
+    params: connectLauncherParams,
+    Component: ConnectLauncher,
+  });
+  const removeAutoConnect = client.addComposerPillItem({
+    id: "connect-on-agent-focus",
+    title: "Tidewave Connect",
+    Component: ConnectControl,
+  });
   const removeConnect = client.addCommandCenterItem({
     id: "tidewave-connect",
     title: "Tidewave Connect 열기",
@@ -49,5 +69,8 @@ export default function contribute(client: PluginClientContext) {
     removeComposer();
     removeSource();
     removeConnect();
+    removeAutoConnect();
+    removeConnectLauncher();
+    removeConnectSettings();
   };
 }

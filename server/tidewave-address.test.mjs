@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { findTidewaveAddress, tidewaveUrls } from "./tidewave-address.ts";
+import { findTidewaveAddress, reachableConnectPage, tidewaveUrls } from "./tidewave-address.ts";
 
 async function project(t, server) {
   const directory = await mkdtemp(join(tmpdir(), "tidewave-address-test-"));
@@ -63,4 +64,26 @@ test("keeps reverse proxy prefixes and does not put MCP query options on the bro
   });
   assert.equal(tidewaveUrls("file:///tidewave/mcp"), undefined);
   assert.equal(tidewaveUrls("http://localhost/not-a-tidewave-endpoint"), undefined);
+});
+
+test("only returns the automatic browser URL when Connect answers with a successful GET", async (t) => {
+  let request;
+  let status = 200;
+  const server = createServer((incoming, response) => {
+    request = { method: incoming.method, path: incoming.url };
+    response.writeHead(status);
+    response.end();
+  });
+  t.after(() => server.close());
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+
+  const connectUrl = `http://127.0.0.1:${server.address().port}/preview/tidewave`;
+  assert.equal(await reachableConnectPage(connectUrl), `${connectUrl}/connect`);
+  assert.deepEqual(request, { method: "GET", path: "/preview/tidewave/connect" });
+
+  status = 404;
+  assert.equal(await reachableConnectPage(connectUrl), undefined);
+
+  await new Promise((resolve) => server.close(resolve));
+  assert.equal(await reachableConnectPage(connectUrl), undefined);
 });

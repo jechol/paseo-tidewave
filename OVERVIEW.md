@@ -1,4 +1,4 @@
-# Tidewave
+# Tidewave for Paseo
 
 A community plugin for using Tidewave with Paseo. It turns Inspector prompts into element attachments, connects Codex to the development project's Tidewave MCP server, and opens Tidewave Connect from the workspace.
 
@@ -14,8 +14,12 @@ Configure a Tidewave MCP server in Codex or declare it as `mcpServers.tidewave` 
 
 A fixed URL works across projects. URLs and headers can also use `${VARIABLE}` placeholders from the worktree's approved direnv environment or the existing launch environment. The plugin reads the variables referenced by the declaration.
 
-## Use Vision mode
+## Open Tidewave Connect
 
-Open the workspace's Command Center, search for **Tidewave Connect**, and run the matching command. The Connect page opens in the system browser. Use a supported Chromium browser, enable **Vision mode**, and approve tab sharing. For a remote worktree, use a Tidewave address that the browser can reach.
+On Paseo desktop, each agent gets its own Connect tab once the project's Connect page responds. Selecting an agent shows its tab, and closing that tab stops it from opening again automatically. While the Connect page is reachable, **Tidewave** appears above the message input only if the agent has no open Connect tab. Configure **Open Connect automatically** and **Show Tidewave button** independently in the plugin's **Tidewave Connect** settings.
 
-See the [README](README.md) for installation and a configuration example.
+In Connect, select **New session**, open the page you want the agent to use, and copy the session's connection prompt into that agent's chat. The prompt includes its page URL and session ID for `browser_eval`.
+
+To open Connect in the system browser, use the **Tidewave Connect** command in the workspace's Command Center. For Vision mode, use a supported Chromium browser, enable **Vision mode**, and approve tab sharing. For a remote worktree, use a Tidewave address that the browser can reach.
+
+See the [README](https://github.com/jechol/paseo-tidewave#configure-the-mcp-endpoint) for a configuration example.

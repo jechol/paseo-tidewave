@@ -1,6 +1,6 @@
 import type { PluginServerContext } from "@getpaseo/plugin/server";
-import { findTidewaveConnection } from "./shared/connection";
-import { findTidewaveAddress } from "./server/tidewave-address";
+import { checkTidewaveConnect, findTidewaveConnection } from "./shared/connection";
+import { findTidewaveAddress, reachableConnectPage } from "./server/tidewave-address";
 import { inspectionSource, prepareInspectionAttachment } from "./shared/attachment";
 
 export default function contribute(server: PluginServerContext) {
@@ -9,14 +9,20 @@ export default function contribute(server: PluginServerContext) {
     return { items: attachment ? [attachment.item] : [] };
   });
 
-  server.handle(findTidewaveConnection, async ({ workspaceId }, { paseo }) => {
+  server.handle(findTidewaveConnection, async ({ workspaceId, browserTab }, { paseo }) => {
     const workspace = paseo.workspaces.ref(workspaceId);
     const directory = workspace.directory ?? (await workspace.refresh())?.workspaceDirectory;
     if (!directory) return {};
 
     const result = await findTidewaveAddress(directory, {}, true);
-    return { url: result?.connectUrl };
+    if (!result) return {};
+
+    return { url: browserTab ? await reachableConnectPage(result.connectUrl) : result.connectUrl };
   });
+
+  server.handle(checkTidewaveConnect, async ({ connectUrl }) => ({
+    url: await reachableConnectPage(connectUrl),
+  }));
 
   server.addHook("agent.open.before", async ({ request }) => {
     if (request.provider !== "codex" || request.purpose !== "interactive") return;

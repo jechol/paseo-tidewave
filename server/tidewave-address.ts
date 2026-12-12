@@ -83,6 +83,32 @@ export function tidewaveUrls(value: string) {
   return { mcpUrl: endpoint.href, connectUrl: connect.href };
 }
 
+export async function reachableConnectPage(connectUrl: string) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2000);
+
+  try {
+    const page = new URL(connectUrl);
+    const path = page.pathname.replace(/\/$/, "");
+    if (!["http:", "https:"].includes(page.protocol) || page.username || page.password
+      || !path.endsWith("/tidewave")) return;
+
+    page.pathname = `${path}/connect`;
+    page.search = "";
+    page.hash = "";
+    const response = await fetch(page, {
+      redirect: "manual",
+      signal: controller.signal,
+    });
+    void response.body?.cancel().catch(() => {});
+    if (response.ok) return page.href;
+  } catch {
+    return undefined;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function findTidewaveAddress(cwd: string, launchEnv: NodeJS.ProcessEnv = {}, includeCodex = false) {
   const declared = await declaration(cwd);
   if (!declared && !includeCodex) return;

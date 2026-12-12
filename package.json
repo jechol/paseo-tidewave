@@ -1,7 +1,7 @@
 {
   "name": "paseo-tidewave",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.1.0",
   "files": [
     "paseo-plugin.json",
     "OVERVIEW.md",
@@ -10,7 +10,8 @@
     "client/",
     "server/",
     "shared/",
-    "assets/icon-blue.png"
+    "assets/icon-blue.png",
+    "assets/connect-settings-en.png"
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",

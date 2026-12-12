@@ -1,6 +1,6 @@
 # Tidewave for Paseo
 
-This community plugin adds Tidewave Inspector attachments, project-scoped Tidewave MCP registration for Codex, and a Command Center action that opens Tidewave Connect.
+This community plugin adds Tidewave Inspector attachments, project-scoped Tidewave MCP registration for Codex, and an optional Tidewave Connect tab beside each agent.
 
 ## Requirements
 
@@ -17,10 +17,10 @@ From a local checkout:
 paseo plugin add "$PWD"
 ```
 
-From a daemon with Git read access to this private repository:
+Install version 0.1.0 directly from GitHub:
 
 ```sh
-paseo plugin add git:jechol/paseo-tidewave
+paseo plugin add git:jechol/paseo-tidewave --ref v0.1.0
 ```
 
 Approve the plugin in the Paseo client if prompted. New installations use `paseo-tidewave` as the default installation ID.
@@ -44,10 +44,24 @@ Use the URL for the development server on the host running the Paseo agent. If w
 
 Start the development server before opening the Codex session. If the server starts after Codex tries to discover its tools, reload the agent when needed.
 
-## Use the Inspector and Vision mode
+## Use the Inspector
 
-- Copy a prompt from the Tidewave Toolbar Inspector and paste it into the Paseo composer. Edit the request as usual. The eye icon opens the attachment preview before sending.
-- Open the workspace's Command Center and search for **Tidewave Connect**. In the browser page that opens, enable **Vision mode** and share the application tab. For remote worktrees, use a development address reachable from the browser.
+Copy a prompt from the Tidewave Toolbar Inspector and paste it into the Paseo composer. Edit the request as usual. The eye icon opens the attachment preview before sending.
+
+## Open Connect beside an agent
+
+In the Paseo desktop app, each agent gets its own Connect tab in the right-hand browser pane once the configured Connect page responds successfully. Select another agent to show its Connect tab. If you close an automatically opened tab, switching agents will not reopen it.
+
+Under **Tidewave Connect** in Paseo's plugin settings, both options are on by default and can be changed independently:
+
+- **Open Connect automatically** opens and switches Connect tabs as you select agents.
+- **Show Tidewave button** lets you open or reopen Connect from above the message input. The button appears when the Connect page responds and the current agent has no open Connect tab.
+
+1. In the agent's Connect tab, select **New session**.
+2. Open the page that you want the agent to use and copy the connection prompt from that session.
+3. Paste the prompt into that agent's chat and send it. Tidewave includes the page URL and `sid` in the prompt. The agent can reuse that `sid` for later `browser_eval` calls.
+
+Both preferences are saved on the device. The workspace's **Tidewave Connect** Command Center action opens Connect in the system browser regardless of these settings. To use Vision mode there, enable **Vision mode** in a supported Chromium browser and approve tab sharing. For remote worktrees, use a Tidewave address that the browser can reach.
 
 ## Develop
 
