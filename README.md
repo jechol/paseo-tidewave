@@ -1,4 +1,4 @@
-# Tidewave for Paseo
+# Tidewave
 
 This community plugin adds Tidewave Inspector attachments, project-scoped Tidewave MCP registration for Codex, and an optional Tidewave Connect tab beside each agent.
 
@@ -17,10 +17,10 @@ From a local checkout:
 paseo plugin add "$PWD"
 ```
 
-Install version 0.1.0 directly from GitHub:
+Install version 0.1.1 directly from GitHub:
 
 ```sh
-paseo plugin add git:jechol/paseo-tidewave --ref v0.1.0
+paseo plugin add git:jechol/paseo-tidewave --ref v0.1.1
 ```
 
 Approve the plugin in the Paseo client if prompted. New installations use `paseo-tidewave` as the default installation ID.
