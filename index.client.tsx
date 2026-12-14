@@ -2,7 +2,7 @@ import { openExternalUrl, type PluginClientContext } from "@getpaseo/plugin/clie
 import { ConnectSettings } from "./client/connect-settings";
 import { ConnectControl, ConnectLauncher, connectLauncherId, connectLauncherParams } from "./client/connect-tabs";
 import { findTidewaveConnection } from "./shared/connection";
-import { InspectionComposer } from "./client/inspection-composer";
+import { InspectionAgentDraft, InspectionComposer } from "./client/inspection-composer";
 import { inspectionSource } from "./shared/attachment";
 import { InspectionCard } from "./client/inspection-card";
 import { inspectionSchema, parseInspection } from "./shared/inspection";
@@ -43,6 +43,12 @@ export default function contribute(client: PluginClientContext) {
     },
   });
   const removeSource = client.addAttachmentSource(inspectionSource);
+  // Paseo can unmount composer items when the controls collapse into a sheet.
+  const removeInspectionAgentDraft = client.addComposerPillItem({
+    id: "tidewave-draft-inspection",
+    title: "Tidewave Inspector",
+    Component: InspectionAgentDraft,
+  });
   const removeComposer = client.addComposerItem({
     id: "tidewave-preview",
     Component: InspectionComposer,
@@ -67,6 +73,7 @@ export default function contribute(client: PluginClientContext) {
     removeTransformer();
     removeRenderer();
     removeComposer();
+    removeInspectionAgentDraft();
     removeSource();
     removeConnect();
     removeAutoConnect();

@@ -1,7 +1,7 @@
 {
   "id": "paseo-tidewave",
-  "name": "Tidewave for Paseo",
-  "description": "Attaches Tidewave Inspector context, connects project MCP servers, and opens Tidewave Connect.",
+  "name": "Tidewave",
+  "description": "A community integration for Tidewave Inspector, project MCP, and Connect in Paseo.",
   "requirements": {
     "paseo": ">=0.20.2"
   },

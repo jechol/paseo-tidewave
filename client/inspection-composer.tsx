@@ -1,4 +1,10 @@
-import { useComposer, type PluginComposerItemProps } from "@getpaseo/plugin/client";
+import {
+  useComposer,
+  useComposers,
+  type PluginComposer,
+  type PluginComposerItemProps,
+  type PluginComposerPillItemProps,
+} from "@getpaseo/plugin/client";
 import { Icon, Modal } from "@getpaseo/plugin/client/ui";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -6,14 +12,11 @@ import { inspectionSource, prepareInspectionAttachment } from "../shared/attachm
 import { parseInspection } from "../shared/inspection";
 import { InspectionDetails } from "./inspection-card";
 
-export function InspectionComposer({ theme: { colors } }: PluginComposerItemProps) {
-  const composer = useComposer();
+function useInspectionAttachment(composer: PluginComposer | undefined) {
   const handledDraft = useRef<string | null>(null);
-  const [previewOpen, setPreviewOpen] = useState(false);
-  const attachments = composer.attachments.filter(({ sourceId }) => sourceId === inspectionSource.id);
 
   useEffect(() => {
-    if (handledDraft.current === composer.prompt) return;
+    if (!composer || handledDraft.current === composer.prompt) return;
 
     const prepared = prepareInspectionAttachment(composer.prompt);
     if (!prepared) {
@@ -25,6 +28,19 @@ export function InspectionComposer({ theme: { colors } }: PluginComposerItemProp
     composer.addAttachment({ sourceId: inspectionSource.id, item: prepared.item });
     composer.setPrompt(prepared.prompt);
   }, [composer]);
+}
+
+export function InspectionAgentDraft({ agentId }: PluginComposerPillItemProps) {
+  const [composer] = useComposers({ agentId });
+  useInspectionAttachment(composer);
+  return null;
+}
+
+export function InspectionComposer({ theme: { colors } }: PluginComposerItemProps) {
+  const composer = useComposer();
+  useInspectionAttachment(composer);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const attachments = composer.attachments.filter(({ sourceId }) => sourceId === inspectionSource.id);
 
   if (!attachments.length) return null;
 

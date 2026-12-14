@@ -1,4 +1,4 @@
-# Tidewave for Paseo
+# Tidewave
 
 A community plugin for using Tidewave with Paseo. It turns Inspector prompts into element attachments, connects Codex to the development project's Tidewave MCP server, and opens Tidewave Connect from the workspace.
 

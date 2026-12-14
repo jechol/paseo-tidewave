@@ -19,8 +19,12 @@ export const inspectionSchema = z.object({
 
 export type Inspection = z.infer<typeof inspectionSchema>;
 
-const inspectionBlock =
-  /<user_prompt>([\s\S]*?)<\/user_prompt>((?:\s*<context\b[^>]*>[\s\S]*?<\/context>)*)\s*<references>([\s\S]*?)<\/references>/;
+const contextBody = String.raw`(?:(?!</context>)[\s\S])*`;
+const contextTag = String.raw`<context\b[^>]*>${contextBody}</context>`;
+const contextBlock = new RegExp(String.raw`<context\b([^>]*)>(${contextBody})</context>(?:[ \t]*\r?\n)*`, "g");
+const inspectionBlock = new RegExp(
+  String.raw`(?:<user_prompt>([\s\S]*?)</user_prompt>((?:\s*${contextTag})*)\s*|((?:${contextTag}\s*)+))<references>([\s\S]*?)</references>`,
+);
 const referenceBlock = /<reference\b([^>]*)>([\s\S]*?)<\/reference>/g;
 
 function field(body: string, tag: string): string {
@@ -29,6 +33,14 @@ function field(body: string, tag: string): string {
 
 function attribute(attributes: string, name: string): string | undefined {
   return new RegExp(`(?:^|\\s)${name}\\s*=\\s*(["'])(.*?)\\1`).exec(attributes)?.[2];
+}
+
+function takeBrowserContext(text: string, contexts: string[]) {
+  return text.replace(contextBlock, (markup, attributes: string) => {
+    if (attribute(attributes, "name") !== "tidewave-browser-eval") return markup;
+    contexts.push(markup.trimEnd());
+    return "";
+  });
 }
 
 function elementLabel(preview: string): string {
@@ -47,7 +59,13 @@ function readInspection(original: string) {
   const block = inspectionBlock.exec(original);
   if (!block) return;
 
-  const [markup, prompt, context, references] = block;
+  const [markup, wrappedPrompt, wrappedContext, unwrappedContext, references] = block;
+  const context = wrappedContext ?? unwrappedContext;
+  const currentPage = [...context.matchAll(contextBlock)].find(([, attributes]) =>
+    attribute(attributes, "name") === "current-page",
+  )?.[2];
+  if (wrappedPrompt === undefined && currentPage === undefined) return;
+
   const elements = new Map<string, Inspection["elements"][number]>();
 
   for (const [, attributes, body] of references.matchAll(referenceBlock)) {
@@ -73,13 +91,17 @@ function readInspection(original: string) {
 
   if (elements.size === 0) return;
 
-  const before = original.slice(0, block.index);
-  const after = original.slice(block.index + markup.length);
+  const leadingContexts: string[] = [];
+  const trailingContexts: string[] = [];
+  const leadingText = takeBrowserContext(original.slice(0, block.index), leadingContexts);
+  const before = wrappedPrompt === undefined ? "" : leadingText;
+  const prompt = wrappedPrompt === undefined ? leadingText : takeBrowserContext(wrappedPrompt, leadingContexts);
+  const after = takeBrowserContext(original.slice(block.index + markup.length), trailingContexts);
   const inspection: Inspection = {
     before: before.trim(),
     prompt: prompt.trim(),
     after: after.trim(),
-    url: field(context, "url"),
+    url: field(currentPage ?? context, "url"),
     elements: [...elements.values()],
     original,
   };
@@ -88,7 +110,9 @@ function readInspection(original: string) {
     inspection,
     before,
     after,
-    contextMarkup: context.trim() + (context.trim() ? "\n\n" : "") + `<references>${references}</references>`,
+    contextMarkup: [...leadingContexts, context.trim(), `<references>${references}</references>`, ...trailingContexts]
+      .filter(Boolean)
+      .join("\n\n"),
   };
 }
 
@@ -116,11 +140,13 @@ export function draftInspection(original: string) {
 
 export function promptParts({ elements, prompt }: Inspection) {
   const labels = new Map(elements.map(({ id, label }) => [id, label]));
+  const elementNames = new Set(labels.values());
   const parts: Array<{ text: string; selected?: true }> = [];
   let offset = 0;
 
-  for (const match of prompt.matchAll(/\[[^\]\r\n]+\]\(reference#([\w-]+)\)/g)) {
-    const label = labels.get(match[1]);
+  for (const match of prompt.matchAll(/\[([^\]\r\n]+)\](?:\(reference#([\w-]+)\)|(?!\())/g)) {
+    const [, text, referenceId] = match;
+    const label = referenceId ? labels.get(referenceId) : elementNames.has(text) ? text : undefined;
     if (!label) continue;
 
     parts.push({ text: prompt.slice(offset, match.index) }, { text: label, selected: true });

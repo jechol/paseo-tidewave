@@ -27,6 +27,10 @@ lib/bard_web/components/sidebar.ex:554: Fluxon.Components.Navlist.navlink
 </reference>
 </references>`;
 
+const browserContext = `<context name="tidewave-browser-eval">
+You can directly access this page by using Tidewave browser_eval tool with sid: demo-page#1
+</context>`;
+
 test("shows the element name and the request while retaining the original and trace", () => {
   const original = `이 화면에서 바꿔줘.\n\n${singleInspection}\n\n확인도 해줘.`;
   const inspection = parseInspection(original);
@@ -95,4 +99,35 @@ test("keeps the request editable and separates the exact inspection context", ()
 test("leaves incomplete and URL-less inspections in the input", () => {
   assert.equal(draftInspection(singleInspection.replace("</references>", "")), undefined);
   assert.equal(draftInspection(singleInspection.replace("http://localhost:3250/example", "file:///private/example")), undefined);
+});
+
+test("keeps unwrapped requests editable and attaches the browser context", () => {
+  const pageContext = singleInspection.slice(singleInspection.indexOf('<context name="current-page">'))
+    .replace("품목", "연체 테스트 청구서 복사");
+  const request = "[연체 테스트 청구서 복사] 이건 실제 기능의 어떤걸 재현하는 시나리오야?";
+  const followUp = "이렇게 뒤에 태그가 더 오는 느낌.";
+  const original = `${request}\n${browserContext}\n\n\n\n${followUp}${pageContext}`;
+
+  const draft = draftInspection(original);
+  assert.equal(draft?.prompt, `${request}\n${followUp}`);
+  assert.equal(draft.url, "http://localhost:3250/example");
+  assert.equal(draft.contextMarkup, `${browserContext}\n\n${pageContext.replace("</context>\n<references>", "</context>\n\n<references>")}`);
+  assert.deepEqual(draft.labels, ["연체 테스트 청구서 복사"]);
+  assert.deepEqual(
+    promptParts(parseInspection(original)).filter(({ selected }) => selected),
+    [{ text: "연체 테스트 청구서 복사", selected: true }],
+  );
+  assert.deepEqual(
+    parseInspection(`<user_prompt></user_prompt>\n${draft.contextMarkup}`).elements,
+    parseInspection(original).elements,
+  );
+});
+
+test("attaches browser context after the references in wrapped and unwrapped requests", () => {
+  for (const original of [singleInspection, singleInspection.replace(/<\/?user_prompt>/g, "")]) {
+    const draft = draftInspection(`${original}\n\n${browserContext}\n\n확인도 해줘.`);
+    assert.equal(draft?.prompt, "[품목] 이건 폰트 키워줘.\n\n확인도 해줘.");
+    assert.ok(draft.contextMarkup.endsWith(`</references>\n\n${browserContext}`));
+  }
+  assert.equal(draftInspection(`브라우저를 확인해줘.\n${browserContext}`), undefined);
 });
